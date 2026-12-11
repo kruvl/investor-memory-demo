@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Investor Memory Latam — Demo del instrumento</title>
+<style>
+  :root {
+    --navy: #0f2340;
+    --navy-light: #1c3a63;
+    --accent: #2f7dd1;
+    --accent-dark: #1b5ca3;
+    --green: #1f9d5a;
+    --red: #c23b3b;
+    --bg: #f4f6fa;
+    --card: #ffffff;
+    --text: #1b2430;
+    --muted: #5c6b7a;
+    --border: #e1e6ee;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  header {
+    background: linear-gradient(135deg, var(--navy), var(--navy-light));
+    color: #fff;
+    padding: 28px 24px;
+    text-align: center;
+  }
+  header h1 { margin: 0 0 6px; font-size: 1.4rem; font-weight: 600; }
+  header p { margin: 0; font-size: 0.85rem; color: #c7d4e6; }
+  .badge {
+    display: inline-block;
+    margin-top: 10px;
+    padding: 3px 10px;
+    font-size: 0.7rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 999px;
+  }
+  main {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 24px 18px 60px;
+  }
+  .progress {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 22px;
+  }
+  .progress div {
+    flex: 1;
+    height: 5px;
+    border-radius: 3px;
+    background: var(--border);
+  }
+  .progress div.done { background: var(--accent); }
+  .screen { display: none; }
+  .screen.active { display: block; animation: fade .25s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px 22px 24px;
+    margin-bottom: 18px;
+    box-shadow: 0 1px 2px rgba(15,35,64,0.04);
+  }
+  h2 { font-size: 1.1rem; margin: 0 0 10px; color: var(--navy); }
+  h3 { font-size: 0.95rem; margin: 0 0 8px; color: var(--navy); }
+  p.lead { color: var(--muted); font-size: 0.92rem; line-height: 1.5; }
+  .stocks { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 560px) { .stocks { grid-template-columns: 1fr; } }
+  .stock-card {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+  }
+  .stock-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+  .ticker { font-weight: 700; font-size: 1.05rem; color: var(--navy); }
+  .name { font-size: 0.75rem; color: var(--muted); }
+  .final-value { font-size: 1.3rem; font-weight: 700; margin: 8px 0 2px; }
+  .final-value.up { color: var(--green); }
+  .final-value.down { color: var(--red); }
+  svg.spark { width: 100%; height: 56px; display: block; margin: 8px 0; }
+  table.returns { width: 100%; border-collapse: collapse; font-size: 0.78rem; margin-top: 6px; }
+  table.returns th, table.returns td { padding: 4px 2px; text-align: center; border-bottom: 1px solid var(--border); }
+  table.returns th { color: var(--muted); font-weight: 500; }
+  .ret.up { color: var(--green); font-weight: 600; }
+  .ret.down { color: var(--red); font-weight: 600; }
+  .slider-row { margin: 18px 0 6px; }
+  .slider-row label { display: flex; justify-content: space-between; font-size: 0.88rem; margin-bottom: 6px; }
+  .slider-row label span.value { font-weight: 700; color: var(--accent-dark); }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .alloc-split { display: flex; height: 30px; border-radius: 8px; overflow: hidden; margin-top: 10px; border: 1px solid var(--border); }
+  .alloc-split div { display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 600; color: #fff; transition: width .15s ease; }
+  .alloc-nvx { background: var(--accent); }
+  .alloc-ktr { background: var(--navy-light); }
+  .condition-options { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 8px; }
+  @media (max-width: 560px) { .condition-options { grid-template-columns: 1fr; } }
+  .cond-btn {
+    border: 1.5px solid var(--border);
+    background: #fff;
+    border-radius: 10px;
+    padding: 12px 8px;
+    font-size: 0.82rem;
+    cursor: pointer;
+    text-align: center;
+    color: var(--text);
+  }
+  .cond-btn strong { display: block; font-size: 0.88rem; color: var(--navy); margin-bottom: 2px; }
+  .cond-btn.selected { border-color: var(--accent); background: #eaf2fc; }
+  .recall-row { display: grid; grid-template-columns: 70px 1fr 110px; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .recall-row span.period { font-size: 0.8rem; color: var(--muted); }
+  .recall-row span.value { font-size: 0.8rem; text-align: right; font-weight: 600; }
+  .actions { display: flex; justify-content: space-between; margin-top: 20px; }
+  button.btn {
+    border: none;
+    border-radius: 10px;
+    padding: 11px 20px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button.primary { background: var(--accent); color: #fff; }
+  button.primary:hover { background: var(--accent-dark); }
+  button.ghost { background: transparent; color: var(--muted); }
+  .note {
+    font-size: 0.78rem;
+    color: var(--muted);
+    background: #eef2f8;
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-top: 14px;
+    line-height: 1.45;
+  }
+  .delay-screen { text-align: center; padding: 50px 20px; }
+  .delay-screen .spinner {
+    width: 44px; height: 44px; margin: 0 auto 18px;
+    border: 4px solid var(--border); border-top-color: var(--accent);
+    border-radius: 50%; animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .summary-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 0.88rem; }
+  .summary-row:last-child { border-bottom: none; }
+  .summary-row .tag { color: var(--muted); }
+  .bias-tag { font-weight: 700; }
+  .bias-tag.pos { color: var(--green); }
+  .bias-tag.neg { color: var(--red); }
+  footer { text-align: center; padding: 20px; font-size: 0.72rem; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Investor Memory Latam</h1>
+  <p>Demostración ilustrativa del flujo experimental</p>
+  <span class="badge">Prototipo · no recolecta datos reales</span>
+</header>
+
+<main>
+  <div class="progress" id="progress"></div>
+
+  <!-- Screen 0: Intro -->
+  <section class="screen active" id="screen-intro">
+    <div class="card">
+      <h2>Bienvenido/a al estudio</h2>
+      <p class="lead">
+        A continuación observará el desempeño histórico de dos acciones ficticias, tomará una decisión
+        de inversión, y más adelante se le preguntará qué recuerda sobre dicho desempeño. No existen
+        respuestas correctas o incorrectas: nos interesa cómo las personas recuerdan y perciben la
+        información financiera con el paso del tiempo.
+      </p>
+      <div class="note">
+        Este archivo ilustra la estructura del instrumento (activos NVX/KTR, elección activa,
+        recuerdo vía deslizadores, percepción de riesgo y asignación continua de portafolio) con una
+        secuencia de retornos de ejemplo. No corresponde a la secuencia confidencial del estudio ni
+        recolecta ni almacena respuestas.
+      </div>
+    </div>
+    <div class="actions">
+      <span></span>
+      <button class="btn primary" onclick="goTo('stocks')">Comenzar</button>
+    </div>
+  </section>
+
+  <!-- Screen 1: Stock performance -->
+  <section class="screen" id="screen-stocks">
+    <div class="card">
+      <h2>Desempeño histórico (6 periodos)</h2>
+      <p class="lead">Inversión inicial hipotética de USD 100 en cada acción.</p>
+      <div class="stocks" id="stock-cards"></div>
+    </div>
+    <div class="actions">
+      <button class="btn ghost" onclick="goTo('intro')">Atrás</button>
+      <button class="btn primary" onclick="goTo('alloc1')">Continuar</button>
+    </div>
+  </section>
+
+  <!-- Screen 2: Initial allocation (active choice) -->
+  <section class="screen" id="screen-alloc1">
+    <div class="card">
+      <h2>Decisión inicial — elección activa</h2>
+      <p class="lead">Con USD 100 para invertir hoy, ¿qué porcentaje destinaría a cada acción?</p>
+      <div class="slider-row">
+        <label>NVX (Novax Holdings) <span class="value" id="alloc1-nvx-val">50%</span></label>
+        <input type="range" min="0" max="100" value="50" id="alloc1-slider" oninput="updateAlloc('alloc1')">
+      </div>
+      <div class="alloc-split">
+        <div class="alloc-nvx" id="alloc1-bar-nvx" style="width:50%">NVX 50%</div>
+        <div class="alloc-ktr" id="alloc1-bar-ktr" style="width:50%">KTR 50%</div>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn ghost" onclick="goTo('stocks')">Atrás</button>
+      <button class="btn primary" onclick="startDelay()">Continuar</button>
+    </div>
+  </section>
+
+  <!-- Screen 3: Condition (demo-only toggle) -->
+  <section class="screen" id="screen-condition">
+    <div class="card">
+      <h2>Condición temporal (solo para esta demo)</h2>
+      <p class="lead">
+        En el estudio real cada participante es asignado aleatoriamente a una sola condición entre
+        sujetos. Aquí puede elegirla para ver cómo cambia el flujo.
+      </p>
+      <div class="condition-options">
+        <div class="cond-btn selected" data-c="0" onclick="selectCondition(0,this)"><strong>Inmediata</strong>Recuerdo justo después</div>
+        <div class="cond-btn" data-c="1" onclick="selectCondition(1,this)"><strong>1 semana</strong>Recuerdo con rezago corto</div>
+        <div class="cond-btn" data-c="4" onclick="selectCondition(4,this)"><strong>4 semanas</strong>Recuerdo con rezago largo</div>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn ghost" onclick="goTo('alloc1')">Atrás</button>
+      <button class="btn primary" onclick="runDelay()">Continuar</button>
+    </div>
+  </section>
+
+  <!-- Delay simulation -->
+  <section class="screen" id="screen-delay">
+    <div class="card delay-screen">
+      <div class="spinner"></div>
+      <h3 id="delay-text">Simulando el paso del tiempo…</h3>
+      <p class="lead">En el estudio real, este tiempo transcurre entre sesiones.</p>
+    </div>
+  </section>
+
+  <!-- Screen 4: Memory recall -->
+  <section class="screen" id="screen-recall">
+    <div class="card">
+      <h2>¿Qué recuerda sobre NVX?</h2>
+      <p class="lead">Use los deslizadores para indicar el retorno (%) que recuerda en cada periodo.</p>
+      <div id="recall-sliders"></div>
+    </div>
+    <div class="actions">
+      <button class="btn ghost" onclick="goTo('condition')">Atrás</button>
+      <button class="btn primary" onclick="goTo('risk')">Continuar</button>
+    </div>
+  </section>
+
+  <!-- Screen 5: Risk perception -->
+  <section class="screen" id="screen-risk">
+    <div class="card">
+      <h2>Percepción de riesgo</h2>
+      <p class="lead">Pensando en NVX de aquí en adelante:</p>
+      <div class="slider-row">
+        <label>Riesgo percibido <span class="value" id="risk1-val">50</span></label>
+        <input type="range" min="0" max="100" value="50" id="risk1" oninput="document.getElementById('risk1-val').textContent=this.value">
+      </div>
+      <div class="slider-row">
+        <label>Volatilidad percibida <span class="value" id="risk2-val">50</span></label>
+        <input type="range" min="0" max="100" value="50" id="risk2" oninput="document.getElementById('risk2-val').textContent=this.value">
+      </div>
+      <div class="slider-row">
+        <label>Probabilidad percibida de pérdida (%) <span class="value" id="risk3-val">50</span></label>
+        <input type="range" min="0" max="100" value="50" id="risk3" oninput="document.getElementById('risk3-val').textContent=this.value">
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn ghost" onclick="goTo('recall')">Atrás</button>
+      <button class="btn primary" onclick="goTo('alloc2')">Continuar</button>
+    </div>
+  </section>
+
+  <!-- Screen 6: Reinvestment decision -->
+  <section class="screen" id="screen-alloc2">
+    <div class="card">
+      <h2>Decisión de reinversión</h2>
+      <p class="lead">Con los mismos USD 100 (más/menos su rendimiento), ¿cómo reinvertiría ahora?</p>
+      <div class="slider-row">
+        <label>NVX (Novax Holdings) <span class="value" id="alloc2-nvx-val">50%</span></label>
+        <input type="range" min="0" max="100" value="50" id="alloc2-slider" oninput="updateAlloc('alloc2')">
+      </div>
+      <div class="alloc-split">
+        <div class="alloc-nvx" id="alloc2-bar-nvx" style="width:50%">NVX 50%</div>
+        <div class="alloc-ktr" id="alloc2-bar-ktr" style="width:50%">KTR 50%</div>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn ghost" onclick="goTo('risk')">Atrás</button>
+      <button class="btn primary" onclick="goTo('summary')">Ver resumen</button>
+    </div>
+  </section>
+
+  <!-- Screen 7: Summary -->
+  <section class="screen" id="screen-summary">
+    <div class="card">
+      <h2>Resumen de esta sesión de demostración</h2>
+      <p class="lead">Así se vería, a nivel conceptual, lo que el instrumento mide por participante.</p>
+      <div id="summary-body"></div>
+      <div class="note">
+        En el instrumento real, el sesgo de memoria se calcula comparando el retorno recordado con el
+        posterior bayesiano exacto de la secuencia asignada, y la reinversión subóptima se infiere del
+        cambio entre la asignación inicial y la de reinversión.
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn ghost" onclick="restart()">Reiniciar demo</button>
+      <span></span>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  Prototipo ilustrativo del instrumento — Proyecto Investor Memory Latam. Diseño en colaboración con
+  Rogelio Ladrón de Guevara y equipos aliados en Argentina, México, Colombia, Perú y Brasil.
+</footer>
+
+<script>
+  // Example (non-confidential) return sequences — illustrative only.
+  const stocks = {
+    NVX: { name: "Novax Holdings", returns: [4, 2, -2, 6, -4, 2] },
+    KTR: { name: "Katner Industries", returns: [-2, 6, 4, -6, 2, 4] }
+  };
+
+  const screens = ["intro","stocks","alloc1","condition","delay","recall","risk","alloc2","summary"];
+  let condition = 0;
+  let recallValues = {};
+
+  function buildProgress() {
+    const bar = document.getElementById("progress");
+    bar.innerHTML = "";
+    screens.filter(s => s !== "delay").forEach(() => {
+      const d = document.createElement("div");
+      bar.appendChild(d);
+    });
+  }
+  buildProgress();
+
+  function goTo(name) {
+    screens.forEach(s => document.getElementById("screen-" + s).classList.remove("active"));
+    document.getElementById("screen-" + name).classList.add("active");
+    const visible = screens.filter(s => s !== "delay");
+    const idx = visible.indexOf(name);
+    const bars = document.getElementById("progress").children;
+    for (let i = 0; i < bars.length; i++) {
+      bars[i].classList.toggle("done", i <= idx);
+    }
+    window.scrollTo({top:0, behavior:"smooth"});
+  }
+
+  function seriesToValues(returns) {
+    let v = 100;
+    const vals = [v];
+    returns.forEach(r => { v = v * (1 + r/100); vals.push(v); });
+    return vals;
+  }
+
+  function sparkline(values, color) {
+    const w = 260, h = 50, pad = 4;
+    const min = Math.min(...values), max = Math.max(...values);
+    const range = (max - min) || 1;
+    const pts = values.map((v,i) => {
+      const x = pad + (i/(values.length-1)) * (w - pad*2);
+      const y = h - pad - ((v - min)/range) * (h - pad*2);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    }).join(" ");
+    return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+      <polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    </svg>`;
+  }
+
+  function renderStocks() {
+    const container = document.getElementById("stock-cards");
+    container.innerHTML = "";
+    Object.entries(stocks).forEach(([ticker, data]) => {
+      const values = seriesToValues(data.returns);
+      const finalVal = values[values.length - 1];
+      const up = finalVal >= 100;
+      const color = up ? "#1f9d5a" : "#c23b3b";
+      const rowsHtml = data.returns.map((r, i) => `<td class="ret ${r>=0?'up':'down'}">${r>0?'+':''}${r}%</td>`).join("");
+      const headHtml = data.returns.map((_, i) => `<th>P${i+1}</th>`).join("");
+      container.innerHTML += `
+        <div class="stock-card">
+          <div class="stock-head">
+            <span class="ticker">${ticker}</span>
+            <span class="name">${data.name}</span>
+          </div>
+          ${sparkline(values, color)}
+          <div class="final-value ${up?'up':'down'}">USD ${finalVal.toFixed(2)}</div>
+          <table class="returns">
+            <tr>${headHtml}</tr>
+            <tr>${rowsHtml}</tr>
+          </table>
+        </div>`;
+    });
+  }
+  renderStocks();
+
+  function updateAlloc(prefix) {
+    const val = document.getElementById(prefix + "-slider").value;
+    document.getElementById(prefix + "-nvx-val").textContent = val + "%";
+    document.getElementById(prefix + "-bar-nvx").style.width = val + "%";
+    document.getElementById(prefix + "-bar-nvx").textContent = "NVX " + val + "%";
+    document.getElementById(prefix + "-bar-ktr").style.width = (100-val) + "%";
+    document.getElementById(prefix + "-bar-ktr").textContent = "KTR " + (100-val) + "%";
+  }
+
+  function startDelay() { goTo("condition"); }
+
+  function selectCondition(weeks, el) {
+    condition = weeks;
+    document.querySelectorAll(".cond-btn").forEach(b => b.classList.remove("selected"));
+    el.classList.add("selected");
+  }
+
+  function runDelay() {
+    goTo("delay");
+    const label = condition === 0 ? "Procesando (condición inmediata)…" :
+                  condition === 1 ? "Simulando 1 semana de espera…" :
+                  "Simulando 4 semanas de espera…";
+    document.getElementById("delay-text").textContent = label;
+    renderRecall();
+    const wait = condition === 0 ? 700 : 1400;
+    setTimeout(() => goTo("recall"), wait);
+  }
+
+  function renderRecall() {
+    const box = document.getElementById("recall-sliders");
+    box.innerHTML = "";
+    recallValues = {};
+    stocks.NVX.returns.forEach((r, i) => {
+      recallValues[i] = 0;
+      box.innerHTML += `
+        <div class="recall-row">
+          <span class="period">Periodo ${i+1}</span>
+          <input type="range" min="-10" max="10" value="0" step="1" id="recall-${i}"
+                 oninput="recallValues[${i}]=parseInt(this.value); document.getElementById('recall-val-${i}').textContent=(this.value>0?'+':'')+this.value+'%'">
+          <span class="value" id="recall-val-${i}">0%</span>
+        </div>`;
+    });
+  }
+
+  function restart() { location.reload(); }
+
+  function renderSummary() {
+    const nvxActual = stocks.NVX.returns;
+    let biasSum = 0;
+    const rows = nvxActual.map((actual, i) => {
+      const recalled = recallValues[i] ?? 0;
+      const bias = recalled - actual;
+      biasSum += bias;
+      return `<div class="summary-row">
+        <span class="tag">Periodo ${i+1} — real ${actual>0?'+':''}${actual}% / recordado ${recalled>0?'+':''}${recalled}%</span>
+        <span class="bias-tag ${bias>=0?'pos':'neg'}">${bias>=0?'+':''}${bias.toFixed(0)} pp</span>
+      </div>`;
+    }).join("");
+    const avgBias = (biasSum / nvxActual.length).toFixed(1);
+    const alloc1 = document.getElementById("alloc1-slider").value;
+    const alloc2 = document.getElementById("alloc2-slider").value;
+    const shift = alloc2 - alloc1;
+    document.getElementById("summary-body").innerHTML = `
+      <h3>Sesgo de memoria (NVX, por periodo)</h3>
+      ${rows}
+      <div class="summary-row"><span class="tag"><strong>Sesgo promedio</strong></span>
+        <span class="bias-tag ${avgBias>=0?'pos':'neg'}">${avgBias>0?'+':''}${avgBias} pp</span></div>
+      <h3 style="margin-top:16px">Asignación de portafolio</h3>
+      <div class="summary-row"><span class="tag">Inicial → Reinversión (NVX)</span>
+        <span class="bias-tag ${shift>=0?'pos':'neg'}">${alloc1}% → ${alloc2}% (${shift>=0?'+':''}${shift} pp)</span></div>
+      <h3 style="margin-top:16px">Percepción de riesgo reportada</h3>
+      <div class="summary-row"><span class="tag">Riesgo / Volatilidad / Prob. de pérdida</span>
+        <span class="bias-tag">${document.getElementById('risk1').value} / ${document.getElementById('risk2').value} / ${document.getElementById('risk3').value}%</span></div>
+    `;
+  }
+
+  // Patch goTo to render the summary right before showing it
+  const originalGoTo = goTo;
+  goTo = function(name) {
+    if (name === "summary") renderSummary();
+    originalGoTo(name);
+  };
+</script>
+
+</body>
+</html>
