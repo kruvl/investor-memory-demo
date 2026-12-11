@@ -27,3 +27,5 @@ habilitada, o puede abrirse `index.html` directamente en cualquier navegador.
 
 Proyecto coordinado por Víctor, en colaboración con Rogelio Ladrón de Guevara y equipos aliados en
 Argentina, México, Colombia, Perú y Brasil.
+
+<!-- Pages build trigger -->
